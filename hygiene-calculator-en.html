@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HygieneCalc AFH — Washroom Supply Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:     #F4F1EC;
+  --bg2:    #EAE6DF;
+  --surface:#FFFFFF;
+  --ink:    #1A1916;
+  --ink2:   #55524C;
+  --ink3:   #9A9690;
+  --border: rgba(26,25,22,.10);
+  --bdstrong:rgba(26,25,22,.18);
+
+  --tp:     #1A3A6B;
+  --tp-bg:  #EBF0F9;
+  --so:     #0F6E56;
+  --so-bg:  #E1F5EE;
+  --tw:     #7C3D0F;
+  --tw-bg:  #F5EDE3;
+
+  --ok:     #166534;  --ok-bg:  #F0FDF4;
+  --warn:   #B45309;  --warn-bg:#FFFBEB;
+  --danger: #991B1B;  --danger-bg:#FEF2F2;
+
+  --mono:'DM Mono',monospace;
+  --sans:'Syne',sans-serif;
+  --r:4px; --rl:8px;
+}
+
+html { font-size:16px; scroll-behavior:smooth; }
+body { font-family:var(--sans); background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.6; }
+
+/* HEADER */
+header { border-bottom:1px solid var(--bdstrong); background:var(--bg); padding:0 2rem; position:sticky; top:0; z-index:200; }
+.hdr { max-width:1140px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; height:56px; gap:1rem; }
+.logo { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); text-decoration:none; }
+.logo-mark { width:30px; height:30px; background:var(--ink); border-radius:50%; display:grid; place-items:center; }
+.logo-mark svg { width:14px; height:14px; }
+.hdr-badge { font-family:var(--mono); font-size:11px; color:var(--ink3); }
+
+/* MODULE TABS */
+.tab-nav { display:flex; gap:2px; background:var(--bg2); border-bottom:1px solid var(--bdstrong); padding:0 2rem; }
+.tab-nav-inner { max-width:1140px; margin:0 auto; display:flex; gap:0; width:100%; }
+.tab-btn {
+  display:flex; align-items:center; gap:8px;
+  padding:0 20px; height:44px;
+  font-family:var(--sans); font-size:13px; font-weight:500;
+  border:none; background:transparent; cursor:pointer;
+  color:var(--ink3); border-bottom:2px solid transparent;
+  transition:color .15s, border-color .15s;
+  white-space:nowrap;
+}
+.tab-btn .tab-icon { width:16px; height:16px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; }
+.tab-btn .tab-icon svg { width:8px; height:8px; fill:white; }
+.tab-btn:hover { color:var(--ink); }
+.tab-btn.active { color:var(--ink); }
+.tab-btn[data-tab="tp"].active  { border-color:var(--tp); }
+.tab-btn[data-tab="so"].active  { border-color:var(--so); }
+.tab-btn[data-tab="tw"].active  { border-color:var(--tw); }
+.tab-btn[data-tab="tp"] .tab-icon { background:var(--tp); }
+.tab-btn[data-tab="so"] .tab-icon { background:var(--so); }
+.tab-btn[data-tab="tw"] .tab-icon { background:var(--tw); }
+
+/* MODULE PANELS */
+.module { display:none; }
+.module.active { display:block; }
+
+/* HERO */
+.hero { max-width:1140px; margin:0 auto; padding:3.5rem 2rem 3rem; display:grid; grid-template-columns:1fr 1fr; gap:3.5rem; align-items:center; }
+.hero-eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); margin-bottom:.75rem; display:flex; align-items:center; gap:8px; }
+.hero-eyebrow::before { content:''; width:20px; height:1px; background:currentColor; }
+h1 { font-size:clamp(2rem,3.5vw,2.9rem); font-weight:800; line-height:1.08; letter-spacing:-.02em; margin-bottom:1.25rem; }
+h1 em { font-style:normal; }
+.hero-desc { font-size:.95rem; color:var(--ink2); line-height:1.75; margin-bottom:1.75rem; max-width:400px; }
+.hero-stats { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--bdstrong); border:1px solid var(--bdstrong); border-radius:var(--rl); overflow:hidden; }
+.hero-stat { background:var(--surface); padding:1.1rem 1.4rem; }
+.stat-num { font-family:var(--mono); font-size:1.6rem; font-weight:500; line-height:1; margin-bottom:3px; }
+.stat-lbl { font-size:11px; color:var(--ink3); letter-spacing:.04em; }
+
+.cta-btn { display:inline-flex; align-items:center; gap:8px; color:white; font-family:var(--sans); font-size:13px; font-weight:500; letter-spacing:.04em; padding:11px 20px; border-radius:var(--r); text-decoration:none; border:none; cursor:pointer; transition:filter .15s, transform .1s; }
+.cta-btn:hover { filter:brightness(.88); }
+.cta-btn:active { transform:scale(.98); }
+.cta-btn svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2; }
+
+/* module accent bindings */
+#mod-tp h1 em, #mod-tp .stat-num, #mod-tp .result-value { color:var(--tp); }
+#mod-tp .cta-btn { background:var(--tp); }
+#mod-tp .hero-eyebrow { color:var(--tp); }
+#mod-so h1 em, #mod-so .stat-num, #mod-so .result-value { color:var(--so); }
+#mod-so .cta-btn { background:var(--so); }
+#mod-so .hero-eyebrow { color:var(--so); }
+#mod-tw h1 em, #mod-tw .stat-num, #mod-tw .result-value { color:var(--tw); }
+#mod-tw .cta-btn { background:var(--tw); }
+#mod-tw .hero-eyebrow { color:var(--tw); }
+
+hr.div { border:none; border-top:1px solid var(--border); }
+
+/* CALC SECTION */
+.calc-sec { max-width:1140px; margin:0 auto; padding:3rem 2rem 4rem; }
+.sec-hdr { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.75rem; margin-bottom:2rem; }
+.sec-title { font-size:1.35rem; font-weight:700; letter-spacing:-.01em; }
+.sec-sub { font-family:var(--mono); font-size:11px; color:var(--ink3); }
+
+/* FORM GRID */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--bdstrong); border:1px solid var(--bdstrong); border-radius:var(--rl); overflow:hidden; margin-bottom:1.5rem; }
+.form-panel { background:var(--surface); padding:1.6rem 1.8rem; }
+.panel-lbl { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); margin-bottom:1.1rem; display:flex; align-items:center; gap:8px; }
+.panel-lbl::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.fg { margin-bottom:.9rem; }
+.fg:last-child { margin-bottom:0; }
+.fl { display:block; font-size:12px; color:var(--ink2); margin-bottom:4px; }
+input[type=number], select { width:100%; height:37px; background:var(--bg); border:1px solid var(--bdstrong); border-radius:var(--r); padding:0 10px; font-family:var(--mono); font-size:13px; color:var(--ink); outline:none; transition:border-color .15s,box-shadow .15s; -moz-appearance:textfield; }
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; }
+input:focus, select:focus { border-color:var(--ink); box-shadow:0 0 0 3px rgba(26,25,22,.08); }
+select { cursor:pointer; }
+.r2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.r3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+
+/* profile toggle */
+.ptog { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; background:var(--bg2); border:1px solid var(--bdstrong); border-radius:var(--r); padding:3px; margin-bottom:.9rem; }
+.pbtn { padding:5px 3px; font-family:var(--sans); font-size:11px; font-weight:500; text-align:center; border:none; border-radius:2px; background:transparent; color:var(--ink3); cursor:pointer; transition:all .15s; }
+.pbtn.active { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+
+/* RESULTS */
+.results-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--bdstrong); border-radius:var(--r); overflow:hidden; margin-bottom:1.25rem; }
+.rc { background:var(--surface); padding:1.1rem 1.4rem; }
+.result-label { font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); margin-bottom:5px; }
+.result-value { font-family:var(--mono); font-size:1.8rem; font-weight:500; line-height:1; margin-bottom:2px; }
+.result-unit { font-size:11px; color:var(--ink3); }
+
+/* status bar */
+.sw { margin-bottom:1.25rem; }
+.sm { display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--ink3); margin-bottom:5px; }
+.st { height:3px; background:var(--bdstrong); border-radius:2px; overflow:hidden; }
+.sf { height:100%; border-radius:2px; transition:width .4s cubic-bezier(.4,0,.2,1),background .4s; }
+
+/* verdict */
+.verdict { border-radius:var(--r); padding:9px 14px; font-size:13px; font-weight:500; display:flex; align-items:center; gap:8px; margin-bottom:1.25rem; }
+.verdict::before { content:''; width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.v-ok     { background:var(--ok-bg);     color:var(--ok); }     .v-ok::before     { background:var(--ok); }
+.v-warn   { background:var(--warn-bg);   color:var(--warn); }   .v-warn::before   { background:var(--warn); }
+.v-danger { background:var(--danger-bg); color:var(--danger); } .v-danger::before { background:var(--danger); }
+
+/* detail table */
+.dtw { background:var(--surface); border:1px solid var(--bdstrong); border-radius:var(--rl); overflow:hidden; }
+.dth { padding:.85rem 1.4rem; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); }
+table.dt { width:100%; border-collapse:collapse; }
+table.dt td { padding:8px 1.4rem; font-size:13px; border-bottom:1px solid var(--border); }
+table.dt tr:last-child td { border-bottom:none; }
+table.dt td:first-child { color:var(--ink2); }
+table.dt td:last-child { text-align:right; font-family:var(--mono); font-weight:500; }
+table.dt tr:hover td { background:var(--bg2); }
+
+/* ref table */
+.rfw { background:var(--surface); border:1px solid var(--bdstrong); border-radius:var(--rl); overflow:hidden; margin-bottom:1.5rem; }
+.rfh { padding:.85rem 1.4rem; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); }
+table.rft { width:100%; border-collapse:collapse; }
+table.rft th { padding:7px 1.4rem; font-size:11px; font-weight:500; color:var(--ink3); text-align:left; border-bottom:1px solid var(--border); font-family:var(--mono); }
+table.rft td { padding:8px 1.4rem; font-size:13px; border-bottom:1px solid var(--border); color:var(--ink2); }
+table.rft tr:last-child td { border-bottom:none; }
+table.rft td:first-child { color:var(--ink); font-weight:500; }
+table.rft tr:hover td { background:var(--bg2); }
+.badge { display:inline-block; font-family:var(--mono); font-size:10px; padding:2px 6px; border-radius:3px; }
+.b-ok   { background:var(--ok-bg);   color:var(--ok); }
+.b-warn { background:var(--warn-bg); color:var(--warn); }
+.b-info { background:var(--tp-bg);   color:var(--tp); }
+
+/* METHODOLOGY */
+.method { background:var(--surface); border-top:1px solid var(--border); padding:3rem 2rem; }
+.method-inner { max-width:1140px; margin:0 auto; }
+.mey { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); margin-bottom:.6rem; }
+.mt { font-size:1.3rem; font-weight:700; letter-spacing:-.01em; margin-bottom:1.75rem; }
+.mgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:var(--rl); overflow:hidden; }
+.mc { background:var(--surface); padding:1.4rem; }
+.mc-n { font-family:var(--mono); font-size:11px; color:var(--ink3); margin-bottom:.4rem; }
+.mc-t { font-size:.9rem; font-weight:700; margin-bottom:.4rem; }
+.mc-d { font-size:13px; color:var(--ink2); line-height:1.6; }
+
+/* FOOTER */
+footer { border-top:1px solid var(--border); padding:1.25rem 2rem; font-family:var(--mono); font-size:11px; color:var(--ink3); }
+.fi { max-width:1140px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+
+/* RESPONSIVE */
+@media(max-width:800px){
+  .hero { grid-template-columns:1fr; padding:2.5rem 1.25rem 2rem; gap:2rem; }
+  .form-grid { grid-template-columns:1fr; }
+  .r2,.r3 { grid-template-columns:1fr; }
+  .results-row { grid-template-columns:1fr 1fr; }
+  .mgrid { grid-template-columns:1fr; }
+  .calc-sec { padding:2rem 1.25rem; }
+  .ptog { grid-template-columns:1fr 1fr; }
+  h1 { font-size:1.9rem; }
+  .tab-btn { padding:0 12px; font-size:12px; }
+  table.rft th, table.rft td { padding:6px .75rem; font-size:12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="hdr">
+    <a href="#" class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 14 14" fill="none">
+          <circle cx="4" cy="7" r="2.5" fill="white" opacity=".5"/>
+          <circle cx="10" cy="5" r="2" fill="white" opacity=".7"/>
+          <circle cx="10" cy="10" r="1.5" fill="white"/>
+        </svg>
+      </div>
+      HygieneCalc AFH
+    </a>
+    <span class="hdr-badge">Washroom Supply Calculator Suite — v1.0</span>
+  </div>
+</header>
+
+<!-- MODULE TABS -->
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="tp" onclick="switchTab('tp')">
+      <span class="tab-icon"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg></span>
+      Toilet Paper
+    </button>
+    <button class="tab-btn" data-tab="so" onclick="switchTab('so')">
+      <span class="tab-icon"><svg viewBox="0 0 8 8"><path d="M4 1C2.3 1 1 2.3 1 4c0 1 .4 1.9 1.1 2.5L4 8l1.9-1.5C6.6 5.9 7 5 7 4c0-1.7-1.3-3-3-3z" fill="white"/></svg></span>
+      Hand Soap
+    </button>
+    <button class="tab-btn" data-tab="tw" onclick="switchTab('tw')">
+      <span class="tab-icon"><svg viewBox="0 0 8 8"><rect x="1" y="2" width="6" height="4" rx="1"/><line x1="2.5" y1="4" x2="5.5" y2="4" stroke="white" stroke-width=".8"/></svg></span>
+      Roll Towel
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     MODULE 1 — TOILET PAPER
+═══════════════════════════════════════ -->
+<div class="module active" id="mod-tp">
+
+  <section class="hero">
+    <div>
+      <p class="hero-eyebrow">Module 1 / 3</p>
+      <h1>Toilet<br>paper<br><em>— stock.</em></h1>
+      <p class="hero-desc">Calculator based on Cottonelle/Burke research (2020 Toileting Diary Fact Book). Accounts for gender profile, JRT/Maxi roll format and daily visit frequency.</p>
+      <a href="#calc-tp" class="cta-btn">
+        Go to calculator
+        <svg viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="stat-num">7.5</div><div class="stat-lbl">sheets / visit — women</div></div>
+      <div class="hero-stat"><div class="stat-num">4.5</div><div class="stat-lbl">sheets / visit — men</div></div>
+      <div class="hero-stat"><div class="stat-num">100×140</div><div class="stat-lbl">mm — EU/UK standard sheet</div></div>
+      <div class="hero-stat"><div class="stat-num">3×</div><div class="stat-lbl">avg. visits / person / day</div></div>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <section class="calc-sec" id="calc-tp">
+    <div class="sec-hdr">
+      <h2 class="sec-title">Stock calculator — toilet paper</h2>
+      <span class="sec-sub">Results update in real time</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-panel">
+        <p class="panel-lbl">Roll parameters</p>
+        <div class="fg">
+          <label class="fl">Roll format (preset)</label>
+          <select id="tp-type" onchange="tpPreset()">
+            <option value="custom">Custom</option>
+            <option value="std" selected>Standard (250 sheets, 100×140 mm)</option>
+            <option value="jrt">Jumbo JRT (400 sheets, 100×140 mm)</option>
+            <option value="maxi">Maxi Jumbo (700 sheets, 100×140 mm)</option>
+          </select>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Rolls in stock</label><input type="number" id="tp-rolls" value="10" min="1" oninput="tpCalc()"></div>
+          <div><label class="fl">Sheets per roll</label><input type="number" id="tp-spr" value="250" min="1" oninput="tpCalc()"></div>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Sheet length (mm)</label><input type="number" id="tp-slen" value="140" min="80" oninput="tpCalc()"></div>
+          <div><label class="fl">Sheet width (mm)</label><input type="number" id="tp-swid" value="100" min="80" oninput="tpCalc()"></div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <p class="panel-lbl">Users &amp; habits</p>
+        <div class="r2 fg">
+          <div><label class="fl">Users per day</label><input type="number" id="tp-users" value="50" min="1" oninput="tpCalc()"></div>
+          <div><label class="fl">Visits / person / day</label><input type="number" id="tp-vpd" value="3" min="1" step=".5" oninput="tpCalc()"></div>
+        </div>
+        <div class="fg">
+          <label class="fl">User profile</label>
+          <div class="ptog">
+            <button class="pbtn" id="tp-btn-mixed"  onclick="tpProfile('mixed')">Mixed</button>
+            <button class="pbtn active" id="tp-btn-office" onclick="tpProfile('office')">Office 60%F</button>
+            <button class="pbtn" id="tp-btn-male"   onclick="tpProfile('male')">Men only</button>
+            <button class="pbtn" id="tp-btn-female" onclick="tpProfile('female')">Women only</button>
+          </div>
+        </div>
+        <div class="r3 fg">
+          <div><label class="fl">Sheets / visit — F</label><input type="number" id="tp-sw" value="7.5" min="1" step=".5" oninput="tpCalc()"></div>
+          <div><label class="fl">Sheets / visit — M</label><input type="number" id="tp-sm" value="4.5" min="1" step=".5" oninput="tpCalc()"></div>
+          <div><label class="fl">Female share (%)</label><input type="number" id="tp-pw" value="60" min="0" max="100" oninput="tpCalc()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-row">
+      <div class="rc"><div class="result-label">Days of stock</div><div class="result-value" id="tp-r1">—</div><div class="result-unit">working days</div></div>
+      <div class="rc"><div class="result-label">Rolls / day</div><div class="result-value" id="tp-r2">—</div><div class="result-unit">rolls</div></div>
+      <div class="rc"><div class="result-label">Sheets / day</div><div class="result-value" id="tp-r3">—</div><div class="result-unit">sheets</div></div>
+      <div class="rc"><div class="result-label">Paper / day</div><div class="result-value" id="tp-r4">—</div><div class="result-unit">linear metres</div></div>
+    </div>
+
+    <div class="sw">
+      <div class="sm"><span>Stock adequacy (30-day scale)</span><span id="tp-slbl">—</span></div>
+      <div class="st"><div class="sf" id="tp-sf" style="width:0%"></div></div>
+    </div>
+    <div class="verdict" id="tp-verdict" style="display:none"></div>
+
+    <div class="dtw"><div class="dth">Calculation details</div><table class="dt" id="tp-dt"></table></div>
+  </section>
+
+  <section class="method">
+    <div class="method-inner">
+      <p class="mey">Methodology — toilet paper</p>
+      <h2 class="mt">Where do these numbers come from?</h2>
+      <div class="mgrid">
+        <div class="mc"><div class="mc-n">01</div><div class="mc-t">Usage per visit</div><div class="mc-d">Cottonelle/Burke Incorporated — 2020 Toileting Diary Fact Book: women use 6.4–8.1 sheets, men 4.5–8.1 sheets per visit. For AFH environments, midpoint values are applied: F = 7.5; M = 4.5.</div></div>
+        <div class="mc"><div class="mc-n">02</div><div class="mc-t">EU/UK sheet standard</div><div class="mc-d">In Germany, France, the Netherlands, the UK and Poland, the standard commercial sheet measures approx. 100×140 mm — similar to a postcard. Sources: Softer Paper Co. and Baoda Paper Enterprise.</div></div>
+        <div class="mc"><div class="mc-n">03</div><div class="mc-t">Visit frequency</div><div class="mc-d">The average person visits the restroom 3–5 times per day (Cottonelle). In office environments, 3 visits is used as the baseline — some needs are met outside the workplace.</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODULE 2 — HAND SOAP
+═══════════════════════════════════════ -->
+<div class="module" id="mod-so">
+
+  <section class="hero">
+    <div>
+      <p class="hero-eyebrow">Module 2 / 3</p>
+      <h1>Hand soap<br>dispenser<br><em>— stock.</em></h1>
+      <p class="hero-desc">Soap dosage calculator based on clinical research (PubMed 1988) and AFH industry data. Accounts for dispenser type (foam / liquid), cartridge capacity and facility profile.</p>
+      <a href="#calc-so" class="cta-btn">
+        Go to calculator
+        <svg viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="stat-num">0.4–1.0</div><div class="stat-lbl">ml / dose — foam soap</div></div>
+      <div class="hero-stat"><div class="stat-num">1.0–2.0</div><div class="stat-lbl">ml / dose — liquid soap</div></div>
+      <div class="hero-stat"><div class="stat-num">3–5×</div><div class="stat-lbl">handwashes / person / day</div></div>
+      <div class="hero-stat"><div class="stat-num">~40%</div><div class="stat-lbl">less soap — foam vs liquid</div></div>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <section class="calc-sec" id="calc-so">
+    <div class="sec-hdr">
+      <h2 class="sec-title">Reference dosage table</h2>
+      <span class="sec-sub">PubMed 1988, CleanLink, dispenser manufacturers</span>
+    </div>
+
+    <div class="rfw">
+      <div class="rfh">Soap doses by dispenser type and environment</div>
+      <table class="rft">
+        <thead><tr><th>Dispenser / soap type</th><th>Dose ml / wash</th><th>Efficacy</th><th>Application</th></tr></thead>
+        <tbody>
+          <tr><td>Foam soap — manual</td><td>0.4 – 0.7 ml</td><td><span class="badge b-ok">high</span></td><td>Offices, public facilities</td></tr>
+          <tr><td>Foam soap — touchless (sensor)</td><td>0.4 – 0.8 ml</td><td><span class="badge b-ok">high</span></td><td>Healthcare, food service</td></tr>
+          <tr><td>Liquid soap — manual</td><td>1.0 – 1.5 ml</td><td><span class="badge b-ok">high</span></td><td>General use</td></tr>
+          <tr><td>Liquid soap — touchless</td><td>0.7 – 1.0 ml</td><td><span class="badge b-ok">high</span></td><td>Offices, hotels</td></tr>
+          <tr><td>Liquid soap — bulk wall-mount</td><td>1.5 – 3.0 ml</td><td><span class="badge b-warn">low control</span></td><td>Industrial, warehouses</td></tr>
+          <tr><td>Antibacterial / medical 4% CHG</td><td>3.0 – 5.0 ml</td><td><span class="badge b-ok">clinical</span></td><td>Healthcare, food production</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec-hdr" style="margin-top:1rem">
+      <h2 class="sec-title">Stock calculator — hand soap</h2>
+      <span class="sec-sub">Results update in real time</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-panel">
+        <p class="panel-lbl">Dispenser &amp; product parameters</p>
+        <div class="fg">
+          <label class="fl">Dispenser / soap type (preset)</label>
+          <select id="so-type" onchange="soPreset()">
+            <option value="foam-t">Foam — manual (0.6 ml / dose)</option>
+            <option value="foam-a">Foam — touchless (0.5 ml / dose)</option>
+            <option value="liq-t" selected>Liquid — manual (1.2 ml / dose)</option>
+            <option value="liq-a">Liquid — touchless (0.85 ml / dose)</option>
+            <option value="bulk">Liquid — bulk (2.0 ml / dose)</option>
+            <option value="med">Antibacterial / medical (3.5 ml / dose)</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Dose ml / wash</label><input type="number" id="so-dose" value="1.2" min=".1" step=".1" oninput="soCalc()"></div>
+          <div><label class="fl">Cartridge capacity (ml)</label><input type="number" id="so-vol" value="1000" min="50" step="50" oninput="soCalc()"></div>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Dispensers (units)</label><input type="number" id="so-nd" value="4" min="1" oninput="soCalc()"></div>
+          <div><label class="fl">Spare cartridges / dispenser</label><input type="number" id="so-nr" value="2" min="0" oninput="soCalc()"></div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <p class="panel-lbl">Users &amp; habits</p>
+        <div class="r2 fg">
+          <div><label class="fl">Users per day</label><input type="number" id="so-users" value="50" min="1" oninput="soCalc()"></div>
+          <div><label class="fl">Handwashes / person / day</label><input type="number" id="so-wpd" value="4" min="1" step=".5" oninput="soCalc()"></div>
+        </div>
+        <div class="fg">
+          <label class="fl">Facility profile</label>
+          <div class="ptog">
+            <button class="pbtn active" id="so-btn-office"   onclick="soProfile('office')">Office</button>
+            <button class="pbtn" id="so-btn-food"     onclick="soProfile('food')">Food service</button>
+            <button class="pbtn" id="so-btn-health"   onclick="soProfile('health')">Healthcare</button>
+            <button class="pbtn" id="so-btn-industry" onclick="soProfile('industry')">Industrial</button>
+          </div>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Hand hygiene compliance (%)</label><input type="number" id="so-comp" value="75" min="1" max="100" oninput="soCalc()"></div>
+          <div><label class="fl">Doses / wash (multi-pump)</label><input type="number" id="so-dpm" value="1" min="1" max="5" oninput="soCalc()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-row">
+      <div class="rc"><div class="result-label">Days of stock</div><div class="result-value" id="so-r1">—</div><div class="result-unit">working days</div></div>
+      <div class="rc"><div class="result-label">Soap / day</div><div class="result-value" id="so-r2">—</div><div class="result-unit">ml total</div></div>
+      <div class="rc"><div class="result-label">Cartridges / month</div><div class="result-value" id="so-r3">—</div><div class="result-unit">units (22 working days)</div></div>
+      <div class="rc"><div class="result-label">Washes / cartridge</div><div class="result-value" id="so-r4">—</div><div class="result-unit">uses per cartridge</div></div>
+    </div>
+
+    <div class="sw">
+      <div class="sm"><span>Stock adequacy (30-day scale)</span><span id="so-slbl">—</span></div>
+      <div class="st"><div class="sf" id="so-sf" style="width:0%"></div></div>
+    </div>
+    <div class="verdict" id="so-verdict" style="display:none"></div>
+    <div class="dtw"><div class="dth">Calculation details</div><table class="dt" id="so-dt"></table></div>
+  </section>
+
+  <section class="method">
+    <div class="method-inner">
+      <p class="mey">Methodology — hand soap</p>
+      <h2 class="mt">Where do these numbers come from?</h2>
+      <div class="mgrid">
+        <div class="mc"><div class="mc-n">01</div><div class="mc-t">Clinical dosage research</div><div class="mc-d">Research published in the American Journal of Infection Control (PubMed 1988): soap consumption ranges from 0.4–9 ml per wash, strongly dependent on environment. Clinical staff use significantly more than office workers (p &lt; 0.05).</div></div>
+        <div class="mc"><div class="mc-n">02</div><div class="mc-t">Foam vs liquid soap</div><div class="mc-d">According to industry data (CleanLink, AAA Workspace), foam requires 40–50% less soap than its liquid equivalent while maintaining hygiene effectiveness. Touchless dispensers reduce consumption by an additional 10–20%.</div></div>
+        <div class="mc"><div class="mc-n">03</div><div class="mc-t">Compliance &amp; frequency</div><div class="mc-d">CDC recommends handwashing after every restroom visit. Office baseline: 3–5 times per person per day. Food service: 8–15×, healthcare: 20–100×. 75% compliance is a typical office benchmark.</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODULE 3 — ROLL TOWEL
+═══════════════════════════════════════ -->
+<div class="module" id="mod-tw">
+
+  <section class="hero">
+    <div>
+      <p class="hero-eyebrow">Module 3 / 3</p>
+      <h1>Paper<br>roll towel<br><em>— stock.</em></h1>
+      <p class="hero-desc">Calculator based on AFH data for roll paper towels — centrepull, maxi and jumbo formats. Accounts for sheet length, dispenser type, waste factor and facility profile.</p>
+      <a href="#calc-tw" class="cta-btn">
+        Go to calculator
+        <svg viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="stat-num">20–25 cm</div><div class="stat-lbl">sheet length / dry — standard</div></div>
+      <div class="hero-stat"><div class="stat-num">1–3</div><div class="stat-lbl">sheets / visit — office</div></div>
+      <div class="hero-stat"><div class="stat-num">~150 m</div><div class="stat-lbl">centrepull roll length</div></div>
+      <div class="hero-stat"><div class="stat-num">–25%</div><div class="stat-lbl">consumption — controlled dispenser</div></div>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <section class="calc-sec" id="calc-tw">
+    <div class="sec-hdr">
+      <h2 class="sec-title">Reference roll format table</h2>
+      <span class="sec-sub">Power Hygiene UK 2025, Zogics, MIT LCA</span>
+    </div>
+
+    <div class="rfw">
+      <div class="rfh">AFH paper towel roll types — lengths and dispensing</div>
+      <table class="rft">
+        <thead><tr><th>Format / dispenser type</th><th>Roll length</th><th>Sheet / dry</th><th>Consumption control</th><th>Application</th></tr></thead>
+        <tbody>
+          <tr><td>Centrepull (centre-feed)</td><td>100–200 m</td><td>20–30 cm</td><td><span class="badge b-ok">high</span></td><td>Offices, food service, public WCs</td></tr>
+          <tr><td>Maxi roll (wall-mount dispenser)</td><td>100–300 m</td><td>20–25 cm</td><td><span class="badge b-ok">high</span></td><td>High-traffic facilities, industrial</td></tr>
+          <tr><td>Mini maxi / compact</td><td>60–100 m</td><td>20–25 cm</td><td><span class="badge b-ok">high</span></td><td>Small offices, clinics, reception areas</td></tr>
+          <tr><td>Jumbo roll</td><td>200–600 m</td><td>20–30 cm</td><td><span class="badge b-warn">medium</span></td><td>Industrial, very high-traffic venues</td></tr>
+          <tr><td>Kitchen / breakroom roll</td><td>12–50 m</td><td>23–28 cm</td><td><span class="badge b-warn">low</span></td><td>Office kitchens, breakrooms</td></tr>
+          <tr><td>Folded towel (Z/C-fold)</td><td>n/a (units)</td><td>24×22 cm / sheet</td><td><span class="badge b-info">one at a time</span></td><td>Healthcare, prestige washrooms</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec-hdr" style="margin-top:1rem">
+      <h2 class="sec-title">Stock calculator — roll towel</h2>
+      <span class="sec-sub">Results update in real time</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-panel">
+        <p class="panel-lbl">Roll &amp; dispenser parameters</p>
+        <div class="fg">
+          <label class="fl">Roll format (preset)</label>
+          <select id="tw-type" onchange="twPreset()">
+            <option value="cp" selected>Centrepull — 150 m / roll</option>
+            <option value="maxi">Maxi roll — 200 m / roll</option>
+            <option value="mini">Mini maxi — 80 m / roll</option>
+            <option value="jumbo">Jumbo roll — 300 m / roll</option>
+            <option value="kitchen">Kitchen roll — 25 m / roll</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Rolls in stock</label><input type="number" id="tw-rolls" value="6" min="1" oninput="twCalc()"></div>
+          <div><label class="fl">Roll length (m)</label><input type="number" id="tw-len" value="150" min="1" oninput="twCalc()"></div>
+        </div>
+        <div class="r3 fg">
+          <div><label class="fl">Dispensers (units)</label><input type="number" id="tw-nd" value="3" min="1" oninput="twCalc()"></div>
+          <div><label class="fl">Sheet length / dry (cm)</label><input type="number" id="tw-seg" value="22" min="10" max="100" oninput="twCalc()"></div>
+          <div><label class="fl">Sheets / visit</label><input type="number" id="tw-spu" value="1.5" min=".5" step=".5" oninput="twCalc()"></div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <p class="panel-lbl">Users &amp; habits</p>
+        <div class="r2 fg">
+          <div><label class="fl">Users per day</label><input type="number" id="tw-users" value="50" min="1" oninput="twCalc()"></div>
+          <div><label class="fl">Hand-dries / person / day</label><input type="number" id="tw-dpd" value="3" min="1" step=".5" oninput="twCalc()"></div>
+        </div>
+        <div class="fg">
+          <label class="fl">Facility profile</label>
+          <div class="ptog">
+            <button class="pbtn active" id="tw-btn-office"   onclick="twProfile('office')">Office</button>
+            <button class="pbtn" id="tw-btn-food"     onclick="twProfile('food')">Food service</button>
+            <button class="pbtn" id="tw-btn-health"   onclick="twProfile('health')">Healthcare</button>
+            <button class="pbtn" id="tw-btn-industry" onclick="twProfile('industry')">Industrial</button>
+          </div>
+        </div>
+        <div class="r2 fg">
+          <div><label class="fl">Waste factor (%)</label><input type="number" id="tw-waste" value="15" min="0" max="60" oninput="twCalc()"></div>
+          <div><label class="fl">Dispenser saving (%)</label><input type="number" id="tw-save" value="20" min="0" max="50" oninput="twCalc()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-row">
+      <div class="rc"><div class="result-label">Days of stock</div><div class="result-value" id="tw-r1">—</div><div class="result-unit">working days</div></div>
+      <div class="rc"><div class="result-label">Paper / day</div><div class="result-value" id="tw-r2">—</div><div class="result-unit">metres</div></div>
+      <div class="rc"><div class="result-label">Rolls / month</div><div class="result-value" id="tw-r3">—</div><div class="result-unit">units (22 working days)</div></div>
+      <div class="rc"><div class="result-label">Dries / roll</div><div class="result-value" id="tw-r4">—</div><div class="result-unit">uses per roll</div></div>
+    </div>
+
+    <div class="sw">
+      <div class="sm"><span>Stock adequacy (30-day scale)</span><span id="tw-slbl">—</span></div>
+      <div class="st"><div class="sf" id="tw-sf" style="width:0%"></div></div>
+    </div>
+    <div class="verdict" id="tw-verdict" style="display:none"></div>
+    <div class="dtw"><div class="dth">Calculation details</div><table class="dt" id="tw-dt"></table></div>
+  </section>
+
+  <section class="method">
+    <div class="method-inner">
+      <p class="mey">Methodology — roll towel</p>
+      <h2 class="mt">Where do these numbers come from?</h2>
+      <div class="mgrid">
+        <div class="mc"><div class="mc-n">01</div><div class="mc-t">Usage per visit</div><div class="mc-d">UK research (Power Hygiene 2025): small offices use 2–4 sheets per visit, medium offices 1–3. Office workers consume approx. 3,000 towels per year. One sheet pull ≈ 20–25 cm.</div></div>
+        <div class="mc"><div class="mc-n">02</div><div class="mc-t">Dispenser impact on consumption</div><div class="mc-d">Controlled-feed dispensers (centrepull, maxi with lock) reduce consumption by 20–30% vs. free-roll dispensers. Smart dispensers add a further 5–10% saving. Office waste factor: 10–20%.</div></div>
+        <div class="mc"><div class="mc-n">03</div><div class="mc-t">Metric length model</div><div class="mc-d">Roll towel dispensers have no fixed sheet — the user pulls any length. The calculator uses linear metres. Standard commercial rolls: 20–300 m (Zogics, MIT LCA). Industrial rolls: 150–600 m.</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="fi">
+    <span>HygieneCalc AFH · Washroom Supply Calculator Suite</span>
+    <span>Data: Cottonelle/Burke 2020 · PubMed 1988 AJIC · Power Hygiene UK 2025 · CDC · Zogics · MIT LCA</span>
+  </div>
+</footer>
+
+<script>
+/* ── UTILITIES ── */
+const v = id => parseFloat(document.getElementById(id).value) || 0;
+const fmt = (n, d=0) => n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function applyResult(pre, days, col, r1, r2, r3, r4, rows) {
+  document.getElementById(pre+'-r1').textContent = fmt(r1, 1);
+  document.getElementById(pre+'-r2').textContent = fmt(r2, r2<10?1:0);
+  document.getElementById(pre+'-r3').textContent = fmt(r3, r3<10?1:0);
+  document.getElementById(pre+'-r4').textContent = fmt(r4, 0);
+
+  const pct = Math.min(100,(days/30)*100);
+  const sf = document.getElementById(pre+'-sf');
+  sf.style.width = pct.toFixed(1)+'%';
+
+  let color, cls, msg;
+  if(days>=14){ color=col; cls='v-ok';     msg='Stock covers more than 2 weeks — adequate level. No reorder required yet.'; }
+  else if(days>=7){ color='#B45309'; cls='v-warn'; msg='Approx. one week of stock remaining — reorder recommended within the next few working days.'; }
+  else { color='#991B1B'; cls='v-danger'; msg='Stock critically low (< 7 days) — immediate reorder required!'; }
+
+  sf.style.background = color;
+  document.getElementById(pre+'-slbl').textContent = fmt(days,1)+' days';
+  const ve = document.getElementById(pre+'-verdict');
+  ve.style.display='flex'; ve.className='verdict '+cls; ve.textContent=msg;
+  document.getElementById(pre+'-dt').innerHTML = rows.map(([k,val])=>`<tr><td>${k}</td><td>${val}</td></tr>`).join('');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.module').forEach(m=>m.classList.toggle('active', m.id==='mod-'+tab));
+}
+
+/* ── MODULE 1: TOILET PAPER ── */
+const TP_PRE = { std:[250,140,100], jrt:[400,140,100], maxi:[700,140,100] };
+const TP_PROF = { mixed:[7.0,4.0,50], office:[7.5,4.5,60], male:[6.0,4.0,10], female:[7.5,6.5,90] };
+
+function tpPreset() {
+  const t=document.getElementById('tp-type').value, p=TP_PRE[t];
+  if(p){ document.getElementById('tp-spr').value=p[0]; document.getElementById('tp-slen').value=p[1]; document.getElementById('tp-swid').value=p[2]; }
+  tpCalc();
+}
+function tpProfile(p) {
+  document.querySelectorAll('[id^="tp-btn-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tp-btn-'+p).classList.add('active');
+  const [w,m,pct]=TP_PROF[p];
+  document.getElementById('tp-sw').value=w; document.getElementById('tp-sm').value=m; document.getElementById('tp-pw').value=pct;
+  tpCalc();
+}
+function tpCalc() {
+  const rolls=v('tp-rolls'), spr=v('tp-spr'), slen=v('tp-slen'), swid=v('tp-swid');
+  const users=v('tp-users'), vpd=v('tp-vpd'), sw=v('tp-sw'), sm=v('tp-sm'), pw=Math.min(100,Math.max(0,v('tp-pw')))/100;
+  const total=rolls*spr, lenM=total*slen/1000, areaCm=(slen/10)*(swid/10);
+  const avg=sw*pw+sm*(1-pw), visDay=users*vpd, spd=visDay*avg, rpd=spd/spr;
+  const days=spd>0?total/spd:0, lm=spd*slen/1000;
+  applyResult('tp', days, '#1A3A6B', days, rpd, spd, spr/avg, [
+    ['Total sheets in stock',           fmt(total,0)+' sheets'],
+    ['Total paper length in stock',     fmt(lenM,0)+' m'],
+    ['Sheet area',                       fmt(areaCm,0)+' cm²'],
+    ['Avg. sheets / visit (weighted)',   fmt(avg,2)+' sheets'],
+    ['Total visits per day',             fmt(visDay,0)],
+    ['Paper consumed per visit',         fmt(avg*slen/1000,3)+' m'],
+    ['Rolls / working week (5 days)',    fmt(rpd*5,1)],
+    ['Rolls / working month (22 days)',  fmt(rpd*22,1)],
+    ['Linear metres consumed / day',     fmt(lm,1)+' m'],
+  ]);
+}
+
+/* ── MODULE 2: HAND SOAP ── */
+const SO_PRE = { 'foam-t':[.6,1000],'foam-a':[.5,1000],'liq-t':[1.2,1000],'liq-a':[.85,1000],'bulk':[2.0,5000],'med':[3.5,700] };
+const SO_PROF = { office:[4,75,1], food:[12,90,1], health:[25,85,1], industry:[6,70,1] };
+
+function soPreset() {
+  const t=document.getElementById('so-type').value, p=SO_PRE[t];
+  if(p){ document.getElementById('so-dose').value=p[0]; document.getElementById('so-vol').value=p[1]; }
+  soCalc();
+}
+function soProfile(p) {
+  document.querySelectorAll('[id^="so-btn-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('so-btn-'+p).classList.add('active');
+  const [w,c,d]=SO_PROF[p];
+  document.getElementById('so-wpd').value=w; document.getElementById('so-comp').value=c; document.getElementById('so-dpm').value=d;
+  soCalc();
+}
+function soCalc() {
+  const dose=v('so-dose'), vol=v('so-vol'), nd=v('so-nd'), nr=v('so-nr');
+  const users=v('so-users'), wpd=v('so-wpd'), comp=Math.min(100,Math.max(0,v('so-comp')))/100, dpm=v('so-dpm');
+  const mlW=dose*dpm, actual=wpd*comp, mlUPD=mlW*actual, mlPD=mlUPD*users;
+  const stock=(nr+1)*nd*vol, days=mlPD>0?stock/mlPD:0;
+  const wPerRef=vol/mlW, rPerDay=mlPD/vol, rPerMonth=rPerDay*22;
+  applyResult('so', days, '#0F6E56', days, mlPD, rPerMonth, wPerRef, [
+    ['Soap per wash (incl. multi-pump)',       fmt(mlW,2)+' ml'],
+    ['Actual washes / person / day',           fmt(actual,1)+'×'],
+    ['Soap per user per day',                  fmt(mlUPD,1)+' ml'],
+    ['Total soap consumed per day',            fmt(mlPD,0)+' ml'],
+    ['Total stock volume',                     fmt(stock,0)+' ml'],
+    ['Total cartridges in stock',              fmt((nr+1)*nd,0)+' units'],
+    ['Washes per cartridge',                   fmt(wPerRef,0)+' washes'],
+    ['Cartridges / working week (5 days)',      fmt(rPerDay*5,2)],
+    ['Cartridges / working month (22 days)',    fmt(rPerMonth,1)],
+    ['Soap consumed per year (220 working days)', fmt(mlPD*220/1000,0)+' litres'],
+  ]);
+}
+
+/* ── MODULE 3: ROLL TOWEL ── */
+const TW_PRE = { cp:[150,22], maxi:[200,22], mini:[80,20], jumbo:[300,25], kitchen:[25,25] };
+const TW_PROF = { office:[3,15,20,1.5], food:[10,20,15,2.0], health:[18,10,25,2.0], industry:[5,25,10,2.5] };
+
+function twPreset() {
+  const t=document.getElementById('tw-type').value, p=TW_PRE[t];
+  if(p){ document.getElementById('tw-len').value=p[0]; document.getElementById('tw-seg').value=p[1]; }
+  twCalc();
+}
+function twProfile(p) {
+  document.querySelectorAll('[id^="tw-btn-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tw-btn-'+p).classList.add('active');
+  const [d,w,s,seg]=TW_PROF[p];
+  document.getElementById('tw-dpd').value=d; document.getElementById('tw-waste').value=w;
+  document.getElementById('tw-save').value=s; document.getElementById('tw-spu').value=seg;
+  twCalc();
+}
+function twCalc() {
+  const rolls=v('tw-rolls'), len=v('tw-len'), nd=v('tw-nd'), seg=v('tw-seg')/100;
+  const spu=v('tw-spu'), users=v('tw-users'), dpd=v('tw-dpd');
+  const waste=Math.min(60,Math.max(0,v('tw-waste')))/100, save=Math.min(50,Math.max(0,v('tw-save')))/100;
+  const mNet=seg*spu*(1-save), mGross=mNet*(1+waste);
+  const mUPD=mGross*dpd, mPD=mUPD*users, stock=rolls*len;
+  const days=mPD>0?stock/mPD:0, dpr=len/mGross, rPM=mPD/len*22, dpDispDay=mPD/nd, daysPR=len/dpDispDay;
+  applyResult('tw', days, '#7C3D0F', days, mPD, rPM, dpr, [
+    ['Net sheet / dry (after dispenser saving)',   fmt(mNet*100,1)+' cm'],
+    ['Gross paper / dry (incl. waste)',            fmt(mGross*100,1)+' cm'],
+    ['Paper per user per day',                     fmt(mUPD,2)+' m'],
+    ['Total paper consumed per day',               fmt(mPD,1)+' m'],
+    ['Total stock',                                fmt(stock,0)+' m'],
+    ['Dries per roll',                             fmt(dpr,0)+' uses'],
+    ['Days to roll change (1 dispenser)',          fmt(daysPR,1)+' days'],
+    ['Rolls / working week (5 days)',              fmt(mPD/len*5,2)],
+    ['Rolls / working month (22 days)',            fmt(rPM,1)],
+    ['Paper consumed per year (220 working days)', fmt(mPD*220/1000,1)+' km'],
+  ]);
+}
+
+/* INIT */
+tpCalc(); soCalc(); twCalc();
+
+document.querySelectorAll('input[type=number]').forEach(inp=>{
+  inp.addEventListener('change',()=>{
+    const id=inp.id;
+    if(id.startsWith('tp-')) document.getElementById('tp-type').value='custom';
+    if(id.startsWith('so-')) document.getElementById('so-type').value='custom';
+    if(id.startsWith('tw-')) document.getElementById('tw-type').value='custom';
+  });
+});
+</script>
+</body>
+</html>
